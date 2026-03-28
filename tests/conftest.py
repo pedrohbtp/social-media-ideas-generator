@@ -1,10 +1,24 @@
 from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock
 
 import pytest
+import requests
 
 
 def _iso(dt: datetime) -> str:
     return dt.strftime("%Y-%m-%dT%H:%M:%S+0000")
+
+
+def _make_response(data: dict, status_code: int = 200) -> MagicMock:
+    """Build a fake requests.Response."""
+    r = MagicMock()
+    r.status_code = status_code
+    r.json.return_value = data
+    if status_code >= 400:
+        r.raise_for_status.side_effect = requests.HTTPError(response=r)
+    else:
+        r.raise_for_status.return_value = None
+    return r
 
 
 @pytest.fixture
@@ -36,4 +50,25 @@ def sample_api_response():
             },
         ],
         "paging": {"cursors": {"before": "xxx", "after": "yyy"}},
+    }
+
+
+@pytest.fixture
+def sample_comments_response():
+    """Realistic comments API response for a single post."""
+    return {
+        "data": [
+            {
+                "id": "17858893269000001",
+                "text": "This looks amazing! ☕",
+                "timestamp": "2026-03-27T09:15:00+0000",
+                "username": "coffeelover99",
+            },
+            {
+                "id": "17858893269000002",
+                "text": "Where did you get that mug?",
+                "timestamp": "2026-03-27T10:30:00+0000",
+                "username": "mugcollector",
+            },
+        ]
     }

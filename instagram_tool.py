@@ -15,6 +15,7 @@ class InstagramTool:
 
     BASE_URL = "https://graph.instagram.com/v21.0"
     FIELDS = "id,caption,like_count,comments_count,timestamp,media_type,permalink"
+    COMMENT_FIELDS = "id,text,timestamp,username"
 
     def __init__(
         self,
@@ -34,9 +35,10 @@ class InstagramTool:
             "name": "get_instagram_posts",
             "description": (
                 "Fetch the authenticated user's recent Instagram posts including "
-                "captions, engagement metrics (likes, comments), and timestamps. "
-                "Use this to understand what content the user has already posted "
-                "and how it performed."
+                "captions, engagement metrics (likes, comments), timestamps, and "
+                "optionally the full comment text. Use this to understand what "
+                "content the user has already posted, how it performed, and what "
+                "their audience is saying."
             ),
             "input_schema": {
                 "type": "object",
@@ -58,6 +60,15 @@ class InstagramTool:
                         "maximum": 50,
                         "default": 10,
                     },
+                    "include_comments": {
+                        "type": "boolean",
+                        "description": (
+                            "Whether to fetch the text of each comment on every post. "
+                            "Useful for understanding audience sentiment and questions. "
+                            "Defaults to true."
+                        ),
+                        "default": True,
+                    },
                 },
                 "required": [],
             },
@@ -67,12 +78,18 @@ class InstagramTool:
     # Execution
     # ------------------------------------------------------------------
 
-    def execute(self, days_back: int = 7, limit: int = 10) -> dict[str, Any]:
+    def execute(
+        self,
+        days_back: int = 7,
+        limit: int = 10,
+        include_comments: bool = True,
+    ) -> dict[str, Any]:
         """Fetch recent posts and return normalised data.
 
         Args:
             days_back: Only include posts from the last N days.
             limit: Maximum posts to request from the API.
+            include_comments: If True, fetch and embed comment text for each post.
 
         Returns:
             {"posts": [...], "total_returned": int, "days_back": int}
@@ -80,19 +97,23 @@ class InstagramTool:
         Raises:
             requests.HTTPError: On a non-2xx API response.
         """
-        url = f"{self.BASE_URL}/me/media"
-        params = {
-            "fields": self.FIELDS,
-            "access_token": self.access_token,
-            "limit": limit,
-        }
-
-        response = self.session.get(url, params=params)
+        response = self.session.get(
+            f"{self.BASE_URL}/me/media",
+            params={
+                "fields": self.FIELDS,
+                "access_token": self.access_token,
+                "limit": limit,
+            },
+        )
         response.raise_for_status()
 
         raw_posts: list[dict] = response.json().get("data", [])
         recent = self._filter_by_days(raw_posts, days_back)
         posts = [self._normalize_post(p) for p in recent]
+
+        if include_comments:
+            for post in posts:
+                post["comments"] = self._fetch_comments(post["id"])
 
         return {
             "posts": posts,
@@ -104,13 +125,31 @@ class InstagramTool:
     # Private helpers
     # ------------------------------------------------------------------
 
+    def _fetch_comments(self, post_id: str) -> list[dict[str, Any]]:
+        response = self.session.get(
+            f"{self.BASE_URL}/{post_id}/comments",
+            params={
+                "fields": self.COMMENT_FIELDS,
+                "access_token": self.access_token,
+            },
+        )
+        response.raise_for_status()
+        return [
+            {
+                "id": c.get("id", ""),
+                "text": c.get("text", ""),
+                "timestamp": c.get("timestamp", ""),
+                "username": c.get("username", ""),
+            }
+            for c in response.json().get("data", [])
+        ]
+
     def _filter_by_days(self, posts: list[dict], days_back: int) -> list[dict]:
         cutoff = datetime.now(timezone.utc) - timedelta(days=days_back)
         result = []
         for post in posts:
             ts = post.get("timestamp", "")
             try:
-                # API returns ISO 8601 e.g. "2026-03-27T08:30:00+0000"
                 dt = datetime.strptime(ts, "%Y-%m-%dT%H:%M:%S+0000").replace(
                     tzinfo=timezone.utc
                 )
