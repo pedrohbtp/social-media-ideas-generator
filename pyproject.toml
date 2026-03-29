@@ -1,0 +1,15 @@
+[project]
+name = "social-media-ideas-generator"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.14"
+dependencies = [
+    "mcp[cli]>=1.0.0",
+    "pytest>=9.0.2",
+    "pytest-mock>=3.15.1",
+    "python-dotenv>=1.2.2",
+    "requests>=2.33.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
