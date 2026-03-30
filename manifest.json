@@ -1,0 +1,45 @@
+{
+  "manifest_version": "0.4",
+  "name": "social-media-ideas-generator",
+  "display_name": "Social Media Ideas Generator",
+  "version": "0.1.0",
+  "description": "Fetches your Instagram posts and engagement data to help generate content ideas.",
+  "author": {
+    "name": "Pedro"
+  },
+  "server": {
+    "type": "uv",
+    "entry_point": "mcp_server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "mcp_server.py"],
+      "env": {
+        "INSTAGRAM_ACCESS_TOKEN": "${user_config.instagram_access_token}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "get_instagram_posts",
+      "description": "Fetch recent Instagram posts with captions, likes, comments, and timestamps"
+    }
+  ],
+  "tools_generated": false,
+  "keywords": ["instagram", "social-media", "content", "ideas"],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "python": ">=3.10"
+    }
+  },
+  "user_config": {
+    "instagram_access_token": {
+      "type": "string",
+      "title": "Instagram Access Token",
+      "description": "Your Instagram Graph API access token",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}
