@@ -1,0 +1,61 @@
+{
+  "manifest_version": "0.4",
+  "name": "youtube-tool",
+  "display_name": "YouTube Tool",
+  "version": "0.1.0",
+  "description": "Fetches your YouTube channel videos, statistics, and comments to help generate content ideas.",
+  "author": {
+    "name": "Pedro"
+  },
+  "server": {
+    "type": "uv",
+    "entry_point": "mcp_server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "mcp_server.py"],
+      "env": {
+        "YOUTUBE_API_KEY": "${user_config.youtube_api_key}",
+        "YOUTUBE_CHANNEL_ID": "${user_config.youtube_channel_id}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "list_youtube_videos",
+      "description": "List recent YouTube videos with title, description, published date, and thumbnail"
+    },
+    {
+      "name": "get_youtube_video_details",
+      "description": "Get detailed statistics (views, likes, comments) and metadata for a specific video"
+    },
+    {
+      "name": "get_youtube_video_comments",
+      "description": "Fetch top comments for a YouTube video ordered by relevance"
+    }
+  ],
+  "tools_generated": false,
+  "keywords": ["youtube", "social-media", "content", "ideas", "video"],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "python": ">=3.10"
+    }
+  },
+  "user_config": {
+    "youtube_api_key": {
+      "type": "string",
+      "title": "YouTube API Key",
+      "description": "Your YouTube Data API v3 key from Google Cloud Console. Enable the YouTube Data API v3 on your project.",
+      "sensitive": true,
+      "required": true
+    },
+    "youtube_channel_id": {
+      "type": "string",
+      "title": "YouTube Channel ID",
+      "description": "Your YouTube channel ID (e.g. UCxxxxxxxxxxxxxxxxxxxxxxxx). Find it in YouTube Studio > Settings > Channel > Advanced settings.",
+      "sensitive": false,
+      "required": true
+    }
+  }
+}
